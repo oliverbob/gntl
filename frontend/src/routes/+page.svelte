@@ -1418,7 +1418,7 @@
   .edit-actions { display: flex; gap: 6px; }
   .key-field { position: relative; display: block; }
   .key-field input { padding-right: 34px; }
-  .key-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--text); opacity: .72; z-index: 1; cursor: pointer; }
+  .key-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text); opacity: .72; z-index: 1; cursor: pointer; }
   .key-eye:hover { color: var(--text); opacity: 1; background: rgba(127, 127, 127, 0.15); }
-  .key-eye svg { display: block; }
+  .key-eye svg { display: block; flex-shrink: 0; }
 </style>
