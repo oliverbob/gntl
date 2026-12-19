@@ -1525,6 +1525,44 @@ def _frp_exposure_plan(protocol: str, local_port=None, local_ip: str = '127.0.0.
     return detected, False
 
 
+def _edit_instance_toml(path: str, subdomain=None, local_port=None) -> bool:
+    """Rewrite an instance's frpc toml after an edit (subdomain / localPort).
+
+    Returns True when the file is intact afterwards (unchanged counts too).
+    """
+    try:
+        import toml
+    except ImportError:
+        return False
+    try:
+        with open(path, 'r') as f:
+            data = toml.load(f)
+    except Exception:
+        return False
+    changed = False
+    for proxy in data.get('proxies') or []:
+        if subdomain is not None and proxy.get('subdomain') != subdomain:
+            proxy['subdomain'] = subdomain
+            changed = True
+        if local_port is not None and proxy.get('localPort') != local_port:
+            proxy['localPort'] = local_port
+            changed = True
+    if not changed:
+        return True
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w') as f:
+            toml.dump(data, f)
+        os.replace(tmp, path)
+        return True
+    except Exception:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
+
+
 def build_app():
     # ensure binary (best-effort)
     try:
@@ -2623,6 +2661,57 @@ def build_app():
         ok = manager.stop_instance(id)
         return {'ok': bool(ok)}
 
+    @app.post('/api/instances/{id}/edit')
+    async def edit_instance(id: str, request: Request):
+        """Edit an instance's editable fields: label, subdomain, localPort, enabled."""
+        body = await request.json()
+        owner = _request_username(request)
+        inst = manager.instances.get(id)
+        if not inst:
+            raise HTTPException(404, 'not found')
+        if _instance_owner(inst) != owner:
+            raise HTTPException(403, 'forbidden')
+        meta = dict(inst.metadata or {})
+        changes = {}
+        if 'label' in body:
+            meta['label'] = str(body.get('label') or '').strip()
+            changes['label'] = meta['label']
+        if 'subdomain' in body:
+            sub = str(body.get('subdomain') or '').strip().lower()
+            if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', sub):
+                raise HTTPException(400, 'invalid subdomain')
+            meta['subdomain'] = sub
+            changes['subdomain'] = sub
+        if 'localPort' in body:
+            try:
+                port = int(body.get('localPort'))
+            except (TypeError, ValueError):
+                raise HTTPException(400, 'invalid port')
+            if not 1 <= port <= 65535:
+                raise HTTPException(400, 'invalid port')
+            meta['localPort'] = port
+            changes['localPort'] = port
+        want_enabled = None
+        if 'enabled' in body:
+            want_enabled = bool(body.get('enabled'))
+            meta['enabled'] = bool(body.get('enabled'))
+            changes['enabled'] = want_enabled
+        inst.metadata = meta
+        manager._save_state()
+        if changes.get('subdomain') is not None or changes.get('localPort') is not None:
+            _edit_instance_toml(inst.config_path, changes.get('subdomain'), changes.get('localPort'))
+        # apply to the running tunnel: toggle, or restart to pick up new values
+        frpc = os.path.abspath(binpath or os.path.join(BASE_DIR, 'bin', 'frpc'))
+        running = inst.status == 'running' or (inst.process and inst.process.poll() is None)
+        structural = changes.get('subdomain') is not None or changes.get('localPort') is not None
+        if want_enabled is False and running:
+            manager.stop_instance(id)
+        elif want_enabled is True and not running and os.path.exists(frpc):
+            manager.start_instance(id, frpc)
+        elif running and structural and os.path.exists(frpc):
+            manager.restart_instance(id, frpc)
+        return {'ok': True, 'changes': changes}
+
     @app.post('/api/instances/{id}/restart')
     async def restart_instance(id: str, request: Request):
         path = os.path.abspath(binpath or os.path.join(BASE_DIR, 'bin', 'frpc'))
@@ -2808,6 +2897,7 @@ def build_app():
         return {'ok': True}
 
     return app
+
 
 
 if __name__ == '__main__':

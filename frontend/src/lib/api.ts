@@ -12,6 +12,7 @@ export type InstanceRecord = {
   serverPort?: number;
   localPort?: number;
   config?: string;
+  enabled?: boolean;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -65,6 +66,17 @@ export async function getManagerTunnel(): Promise<ManagerTunnel> {
 
 export async function runInstanceAction(id: string, action: 'start' | 'stop' | 'restart'): Promise<unknown> {
   return request(`/api/instances/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+}
+
+export async function updateInstance(
+  id: string,
+  fields: { label?: string; subdomain?: string; localPort?: number; enabled?: boolean }
+): Promise<unknown> {
+  return request(`/api/instances/${encodeURIComponent(id)}/edit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields)
+  });
 }
 
 export async function deleteInstance(id: string): Promise<unknown> {

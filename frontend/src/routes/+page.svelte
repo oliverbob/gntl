@@ -10,6 +10,7 @@
     getInstances,
     getManagerTunnel,
     runInstanceAction,
+    updateInstance,
     type BindKeyResult,
     type BoundKey,
     type InstanceRecord,
@@ -34,6 +35,7 @@
     keyMasked?: string;
     expiresAt?: number | null;
     hasKey: boolean;
+    enabled?: boolean;
   };
 
   let rows: Row[] = [];
@@ -302,7 +304,8 @@
         protocol: row.protocol,
         keyMasked: key?.keyMasked,
         expiresAt: key?.expiresAt ?? row.keyExpiresAt,
-        hasKey: Boolean(key)
+        hasKey: Boolean(key),
+        enabled: row.enabled
       };
     });
 
@@ -386,6 +389,50 @@
       error = `${action} failed: ${String(err)}`;
     } finally {
       busy = false;
+    }
+  }
+
+  // ── editing an entry: name, subdomain, local port, enabled ──
+  let editingId = '';
+  let editLabel = '';
+  let editSub = '';
+  let editPort = '';
+  let editEnabled = true;
+  let editError = '';
+  let editBusy = false;
+
+  function startEdit(site: Site): void {
+    editingId = site.id;
+    editLabel = site.name || '';
+    editSub = site.subdomain || '';
+    editPort = site.localPort != null ? String(site.localPort) : '';
+    editEnabled = site.enabled !== false;
+    editError = '';
+  }
+
+  function cancelEdit(): void {
+    editingId = '';
+    editError = '';
+  }
+
+  async function saveEdit(site: Site): Promise<void> {
+    if (!site.id) return;
+    editBusy = true;
+    editError = '';
+    try {
+      const port = Number(editPort);
+      await updateInstance(site.id, {
+        label: editLabel,
+        subdomain: editSub.trim().toLowerCase(),
+        localPort: Number.isFinite(port) && port > 0 ? Math.round(port) : undefined,
+        enabled: editEnabled
+      });
+      editingId = '';
+      await refreshAll();
+    } catch (err) {
+      editError = err instanceof Error ? err.message : String(err);
+    } finally {
+      editBusy = false;
     }
   }
 
@@ -688,7 +735,13 @@
             <button class="icon-action" title="Logs" aria-label="Logs" on:click={() => onLogs(site.id)} disabled={busy || !site.id}>
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M7 4h8l3 3v13H7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                <path d="M15 4v3h3M9.5 11h6M9.5 15h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M15 4v3h3M9.5 11h6M9.5 11h6M9.5 15h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="icon-action" title="Edit" aria-label="Edit" on:click={() => (editingId === site.id ? cancelEdit() : startEdit(site))} disabled={busy || bindBusy || !site.id}>
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M14 6l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               </svg>
             </button>
             <button class="icon-action danger-icon" title="Delete" aria-label="Delete" on:click={() => onDeleteSite(site)} disabled={busy || bindBusy}>
@@ -697,6 +750,41 @@
               </svg>
             </button>
           </div>
+          {#if editingId === site.id}
+            <div class="edit-panel">
+              <label>
+                <span>Name</span>
+                <input bind:value={editLabel} placeholder="display name" />
+              </label>
+              <label>
+                <span>Subdomain</span>
+                <input bind:value={editSub} spellcheck="false" placeholder="subdomain" />
+              </label>
+              <label>
+                <span>Local port</span>
+                <input bind:value={editPort} inputmode="numeric" placeholder="port" />
+              </label>
+              <label class="edit-check">
+                <input type="checkbox" bind:checked={editEnabled} />
+                <span>Enabled</span>
+              </label>
+              {#if editError}
+                <p class="edit-err">{editError}</p>
+              {/if}
+              <div class="edit-actions">
+                <button class="icon-action" title="Save" aria-label="Save" on:click={() => saveEdit(site)} disabled={editBusy}>
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button class="icon-action" title="Cancel" aria-label="Cancel" on:click={cancelEdit} disabled={editBusy}>
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          {/if}
         </article>
       {/each}
     </div>
@@ -1296,4 +1384,11 @@
     .key-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
     .row-actions { width: auto; grid-template-columns: repeat(5, auto); align-content: start; }
   }
+  .edit-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .edit-panel label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); }
+  .edit-panel label input { width: 100%; }
+  .edit-check { flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .edit-check input { width: auto; }
+  .edit-err { grid-column: 1 / -1; margin: 0; color: var(--danger, #e5484d); font-size: .8rem; }
+  .edit-actions { display: flex; gap: 6px; }
 </style>
