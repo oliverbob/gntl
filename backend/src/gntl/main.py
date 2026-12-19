@@ -2700,10 +2700,35 @@ def build_app():
         manager._save_state()
         if changes.get('subdomain') is not None or changes.get('localPort') is not None:
             _edit_instance_toml(inst.config_path, changes.get('subdomain'), changes.get('localPort'))
+        # rebind a different account key, reusing the bind machinery
+        new_key = str(body.get('key') or '').strip()
+        if new_key:
+            if 'token=' in new_key:
+                try:
+                    new_key = parse_qs(new_key.split('?', 1)[1]).get('token', [''])[0].strip()
+                except Exception:
+                    pass
+            if not new_key.startswith('gtnl-'):
+                raise HTTPException(400, 'that does not look like an account key (expected gtnl-...)')
+            port_now = int(meta.get('localPort') or APP_HTTPS_PORT)
+            info = await _ginto_bind_call(new_key, int(port_now), socket.gethostname())
+            sub_new = str(info.get('subdomain') or '').strip()
+            if not sub_new:
+                raise HTTPException(400, 'the server returned no subdomain for that key')
+            _write_bound_instance(owner, info, new_key, port_now, _local_tls_fallback(port_now),
+                                  str(meta.get('label') or ''))
+            keys = _load_tunnel_keys()
+            stale = [s for s, e in keys.items()
+                     if isinstance(e, dict) and e.get('instanceId') == id and s != sub_new]
+            for s in stale:
+                del keys[s]
+            if stale:
+                _save_tunnel_keys(keys)
+            changes['key'] = sub_new
         # apply to the running tunnel: toggle, or restart to pick up new values
         frpc = os.path.abspath(binpath or os.path.join(BASE_DIR, 'bin', 'frpc'))
         running = inst.status == 'running' or (inst.process and inst.process.poll() is None)
-        structural = changes.get('subdomain') is not None or changes.get('localPort') is not None
+        structural = ('subdomain' in changes or 'localPort' in changes or 'key' in changes)
         if want_enabled is False and running:
             manager.stop_instance(id)
         elif want_enabled is True and not running and os.path.exists(frpc):

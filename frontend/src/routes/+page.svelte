@@ -398,6 +398,7 @@
   let editSub = '';
   let editPort = '';
   let editEnabled = true;
+  let editKey = '';
   let editError = '';
   let editBusy = false;
 
@@ -407,6 +408,7 @@
     editSub = site.subdomain || '';
     editPort = site.localPort != null ? String(site.localPort) : '';
     editEnabled = site.enabled !== false;
+    editKey = '';
     editError = '';
   }
 
@@ -425,7 +427,8 @@
         label: editLabel,
         subdomain: editSub.trim().toLowerCase(),
         localPort: Number.isFinite(port) && port > 0 ? Math.round(port) : undefined,
-        enabled: editEnabled
+        enabled: editEnabled,
+        key: editKey.trim() || undefined
       });
       editingId = '';
       await refreshAll();
@@ -763,6 +766,10 @@
               <label>
                 <span>Local port</span>
                 <input bind:value={editPort} inputmode="numeric" placeholder="port" />
+              </label>
+              <label>
+                <span>Account key</span>
+                <input bind:value={editKey} type="password" autocomplete="off" spellcheck="false" placeholder="gtnl-… (blank keeps current)" />
               </label>
               <label class="edit-check">
                 <input type="checkbox" bind:checked={editEnabled} />

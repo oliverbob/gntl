@@ -70,7 +70,7 @@ export async function runInstanceAction(id: string, action: 'start' | 'stop' | '
 
 export async function updateInstance(
   id: string,
-  fields: { label?: string; subdomain?: string; localPort?: number; enabled?: boolean }
+  fields: { label?: string; subdomain?: string; localPort?: number; enabled?: boolean; key?: string }
 ): Promise<unknown> {
   return request(`/api/instances/${encodeURIComponent(id)}/edit`, {
     method: 'POST',
