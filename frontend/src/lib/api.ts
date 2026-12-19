@@ -94,6 +94,7 @@ export async function getInstanceLogs(id: string, lines = 200): Promise<string[]
 
 export type BoundKey = {
   subdomain: string;
+  key?: string;
   name?: string;
   hostname: string;
   keyMasked: string;

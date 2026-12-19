@@ -2418,6 +2418,7 @@ def build_app():
                 'subdomain': subdomain,
                 'name': entry.get('name') or meta.get('label') or subdomain,
                 'hostname': f"{subdomain}.{entry.get('serverAddr') or 'silverqueen.pro'}",
+                'key': entry.get('key'),
                 'keyMasked': _mask_key(entry.get('key')),
                 'localPort': entry.get('localPort'),
                 'instanceId': instance_id,

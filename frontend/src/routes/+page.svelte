@@ -36,6 +36,7 @@
     expiresAt?: number | null;
     hasKey: boolean;
     enabled?: boolean;
+    keyFull?: string;
   };
 
   let rows: Row[] = [];
@@ -305,7 +306,8 @@
         keyMasked: key?.keyMasked,
         expiresAt: key?.expiresAt ?? row.keyExpiresAt,
         hasKey: Boolean(key),
-        enabled: row.enabled
+        enabled: row.enabled,
+        keyFull: key?.key
       };
     });
 
@@ -322,7 +324,8 @@
         status: key.status || 'missing',
         keyMasked: key.keyMasked,
         expiresAt: key.expiresAt,
-        hasKey: true
+        hasKey: true,
+        keyFull: key.key
       });
     }
 
@@ -408,7 +411,7 @@
     editSub = site.subdomain || '';
     editPort = site.localPort != null ? String(site.localPort) : '';
     editEnabled = site.enabled !== false;
-    editKey = '';
+    editKey = site.keyFull || '';
     editError = '';
   }
 
@@ -428,7 +431,7 @@
         subdomain: editSub.trim().toLowerCase(),
         localPort: Number.isFinite(port) && port > 0 ? Math.round(port) : undefined,
         enabled: editEnabled,
-        key: editKey.trim() || undefined
+        key: editKey.trim() && editKey.trim() !== (site.keyFull || '') ? editKey.trim() : undefined
       });
       editingId = '';
       await refreshAll();
