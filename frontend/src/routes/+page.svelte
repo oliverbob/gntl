@@ -402,6 +402,7 @@
   let editPort = '';
   let editEnabled = true;
   let editKey = '';
+  let keyVisible = false;
   let editError = '';
   let editBusy = false;
 
@@ -412,6 +413,7 @@
     editPort = site.localPort != null ? String(site.localPort) : '';
     editEnabled = site.enabled !== false;
     editKey = site.keyFull || '';
+    keyVisible = false;
     editError = '';
   }
 
@@ -772,7 +774,16 @@
               </label>
               <label>
                 <span>Account key</span>
-                <input bind:value={editKey} type="password" autocomplete="off" spellcheck="false" placeholder="gtnl-… (blank keeps current)" />
+                <span class="key-field">
+                  <input bind:value={editKey} type={keyVisible ? "text" : "password"} autocomplete="off" spellcheck="false" placeholder="gtnl-… (blank keeps current)" />
+                  <button type="button" class="key-eye" title={keyVisible ? "Hide key" : "Show key"} aria-label={keyVisible ? "Hide key" : "Show key"} on:click={() => (keyVisible = !keyVisible)}>
+                    {#if keyVisible}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.6 5.1a10.9 10.9 0 0 1 1.4-.1c6.3 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4M6.7 6.6C3.9 8.6 2 12 2 12s3.7 7 10 7c1.9 0 3.6-.6 5-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    {:else}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
+                    {/if}
+                  </button>
+                </span>
               </label>
               <label class="edit-check">
                 <input type="checkbox" bind:checked={editEnabled} />
@@ -1401,4 +1412,8 @@
   .edit-check input { width: auto; }
   .edit-err { grid-column: 1 / -1; margin: 0; color: var(--danger, #e5484d); font-size: .8rem; }
   .edit-actions { display: flex; gap: 6px; }
+  .key-field { position: relative; display: block; }
+  .key-field input { padding-right: 34px; }
+  .key-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  .key-eye:hover { color: var(--text); background: rgba(127, 127, 127, 0.15); }
 </style>
