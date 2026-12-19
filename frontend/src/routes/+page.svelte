@@ -772,7 +772,7 @@
                 <span>Local port</span>
                 <input bind:value={editPort} inputmode="numeric" placeholder="port" />
               </label>
-              <label>
+              <label class="span-all">
                 <span>Account key</span>
                 <span class="key-field">
                   <input bind:value={editKey} type={keyVisible ? "text" : "password"} autocomplete="off" spellcheck="false" placeholder="gtnl-… (blank keeps current)" />
@@ -785,6 +785,7 @@
                   </button>
                 </span>
               </label>
+              <div class="edit-foot">
               <label class="edit-check">
                 <input type="checkbox" bind:checked={editEnabled} />
                 <span>Enabled</span>
@@ -803,6 +804,7 @@
                     <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                   </svg>
                 </button>
+              </div>
               </div>
             </div>
           {/if}
@@ -1408,12 +1410,15 @@
   .edit-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
   .edit-panel label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); }
   .edit-panel label input { width: 100%; }
-  .edit-check { flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .edit-panel label.span-all { grid-column: 1 / -1; }
+  .edit-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .edit-check { display: flex; flex-direction: row; align-items: center; gap: 6px; }
   .edit-check input { width: auto; }
-  .edit-err { grid-column: 1 / -1; margin: 0; color: var(--danger, #e5484d); font-size: .8rem; }
+  .edit-err { margin: 0; color: var(--danger, #e5484d); font-size: .8rem; }
   .edit-actions { display: flex; gap: 6px; }
   .key-field { position: relative; display: block; }
   .key-field input { padding-right: 34px; }
-  .key-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-  .key-eye:hover { color: var(--text); background: rgba(127, 127, 127, 0.15); }
+  .key-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--text); opacity: .72; z-index: 1; cursor: pointer; }
+  .key-eye:hover { color: var(--text); opacity: 1; background: rgba(127, 127, 127, 0.15); }
+  .key-eye svg { display: block; }
 </style>
