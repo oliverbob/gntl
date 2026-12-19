@@ -1081,7 +1081,7 @@
   .instance { display: flex; justify-content: space-between; gap: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px; flex-wrap: wrap; }
   .meta .muted { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
   .meta .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .row-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: auto; align-items: start; }
   .empty { color: var(--muted); }
 
   /* A disclosure is a heading you can press, not a call to action, so it drops
@@ -1382,7 +1382,7 @@
   @media (min-width: 860px) {
     .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .key-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
-    .row-actions { width: auto; grid-template-columns: repeat(5, auto); align-content: start; }
+    .row-actions { width: auto; }
   }
   .edit-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
   .edit-panel label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); }
